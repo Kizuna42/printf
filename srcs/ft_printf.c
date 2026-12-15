@@ -12,97 +12,46 @@
 
 #include "../include/ft_printf.h"
 
-void	ft_put_zero(t_tab *tab)
+static int	is_number(char type)
 {
-	int	i;
-
-	i = 0;
-	while (i < tab->accuracy_width - tab->keta_count)
-	{
-		write(1, "0", 1);
-		tab->len++;
-		i++;
-	}
+	return (type == 'd' || type == 'i' || type == 'u' || type == 'p'
+		|| type == 'x' || type == 'X' || type == 'o');
 }
 
-static void	ft_printf_choice_format(t_tab *tab, int i)
+static const char	*convert(t_output *out, const char *fmt)
 {
-	if (tab->copy[i] == '%')
-		ft_print_percent(tab);
-	else if (tab->copy[i] == 's')
-		ft_print_s(tab);
-	else if (tab->copy[i] == 'c')
-		ft_print_c(tab);
-	else if (tab->copy[i] == 'd' || tab->copy[i] == 'i')
-		ft_print_int(tab, 10);
-	else if (tab->copy[i] == 'x' || tab->copy[i] == 'X')
-		ft_print_unsigned(tab, 16);
-	else if (tab->copy[i] == 'u')
-		ft_print_unsigned(tab, 10);
-	else if (tab->copy[i] == 'o')
-		ft_print_unsigned(tab, 8);
-	else if (tab->copy[i] == 'p')
-		ft_print_unsigned_long(tab, 16);
-	else if (tab->field_width > 0)
-		tab->error_percent_nonfmt = 1;
-}
+	t_format	spec;
 
-void	ft_printf_putstr(t_tab *tab)
-{
-	int	i;
-
-	i = 0;
-	while (tab->copy[i] != '\0')
-	{
-		if (tab->copy[i] == '%')
-		{
-			i += 1;
-			ft_printf_flag(tab, &i);
-			ft_set_field_accu_fmt(tab, i);
-			ft_printf_choice_format(tab, i);
-			if (tab->error_percent_nonfmt == 1)
-				return ;
-		}
-		else
-		{
-			write(1, &tab->copy[i], 1);
-			tab->len++;
-		}
-		ft_initialize_again(tab);
-		i++;
-	}
-}
-
-void	ft_printf_main(t_tab *tab, const char *fmt)
-{
-	tab->copy = fmt;
-	if (ft_strchr(tab->copy, '%') == -1)
-	{
-		ft_putstr(tab->copy);
-		tab->len = ft_strlen(tab->copy);
-	}
+	fmt = ft_parse(out, &spec, fmt);
+	if (!fmt)
+		out->count = -1;
+	else if (spec.type == 's' || spec.type == 'c' || spec.type == '%')
+		ft_print_text(out, &spec);
+	else if (is_number(spec.type))
+		ft_print_number(out, &spec);
 	else
-		ft_printf_putstr(tab);
+		out->count = -1;
+	return (fmt);
 }
 
 int	ft_printf(const char *fmt, ...)
 {
-	t_tab	*tab;
-	int		len;
+	t_output	out;
+	const char	*start;
 
-	if (fmt == NULL)
+	if (!fmt)
 		return (-1);
-	tab = (t_tab *)malloc(sizeof(t_tab));
-	if (!tab)
-		return (-1);
-	ft_initialize(tab);
-	if (fmt && *fmt != *"")
+	out.count = 0;
+	va_start(out.args, fmt);
+	while (out.count >= 0 && *fmt)
 	{
-		va_start(tab->args, fmt);
-		ft_printf_main(tab, fmt);
-		va_end(tab->args);
+		start = fmt;
+		while (*fmt && *fmt != '%')
+			fmt++;
+		ft_emit(&out, start, fmt - start);
+		if (out.count >= 0 && *fmt)
+			fmt = convert(&out, fmt + 1);
 	}
-	len = tab->len;
-	free(tab);
-	return (len);
+	va_end(out.args);
+	return (out.count);
 }

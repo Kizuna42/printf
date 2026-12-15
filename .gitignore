@@ -3,3 +3,4 @@
 obj/
 test_printf
 test_sanitize
+*.dSYM/

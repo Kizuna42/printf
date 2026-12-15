@@ -12,73 +12,62 @@
 
 #include "../include/ft_printf.h"
 
-static void	ft_process_flag_priority(t_tab *tab, int *i)
+static const char	*read_flags(t_format *spec, const char *fmt)
 {
-	int	current_flag;
-
-	while (ft_strchr(tab->flag_kind, tab->copy[*i]) >= 0)
+	while (*fmt)
 	{
-		current_flag = ft_strchr(tab->flag_kind, tab->copy[*i]);
-		if (current_flag == 2)
-		{
-			tab->flag_index = 2;
-			*i += 1;
-			continue ;
-		}
-		else if (current_flag == 3 && tab->flag_index != 2)
-		{
-			tab->flag_index = 3;
-		}
-		else if (current_flag == 4 && tab->flag_index != 2
-			&& tab->flag_index != 3)
-		{
-			tab->flag_index = 4;
-		}
-		*i += 1;
+		if (*fmt == '-')
+			spec->left = 1;
+		else if (*fmt == '0')
+			spec->zero = 1;
+		else if (*fmt == '+')
+			spec->plus = 1;
+		else if (*fmt == ' ')
+			spec->space = 1;
+		else if (*fmt == '#')
+			spec->alternate = 1;
+		else
+			break ;
+		fmt++;
 	}
+	return (fmt);
 }
 
-static void	ft_process_flag(t_tab *tab, int *i)
+static const char	*field(t_output *out, int *value, const char *fmt)
 {
-	tab->flag_index = ft_strchr(tab->flag_kind, tab->copy[*i]);
-	if (tab->flag_index >= 0)
-		*i += 1;
-	if (tab->flag_index == 2)
-		return ;
-	ft_process_flag_priority(tab, i);
+	*value = 0;
+	if (*fmt == '*')
+	{
+		*value = va_arg(out->args, int);
+		return (fmt + 1);
+	}
+	while (*fmt >= '0' && *fmt <= '9')
+	{
+		if (*value > (INT_MAX - (*fmt - '0')) / 10)
+			return (NULL);
+		*value = *value * 10 + (*fmt - '0');
+		fmt++;
+	}
+	return (fmt);
 }
 
-static void	ft_process_width_precision(t_tab *tab, int *i)
+const char	*ft_parse(t_output *out, t_format *spec, const char *fmt)
 {
-	if (tab->copy[*i] == '*')
+	ft_memset(spec, 0, sizeof(*spec));
+	fmt = read_flags(spec, fmt);
+	fmt = field(out, &spec->width, fmt);
+	if (!fmt || spec->width == INT_MIN)
+		return (NULL);
+	if (spec->width < 0)
 	{
-		*i += 1;
-		tab->asterisk += 1;
+		spec->left = 1;
+		spec->width = -spec->width;
 	}
-	if ('0' <= tab->copy[*i] && tab->copy[*i] <= '9')
-		tab->field_width = ft_atoi(&tab->copy[*i], &*i);
-	if (tab->copy[*i] == '.')
-	{
-		*i += 1;
-		tab->dot += 1;
-		tab->accuracy_width = ft_atoi(&tab->copy[*i], &*i);
-	}
-	if (tab->copy[*i] == '*')
-	{
-		*i += 1;
-		tab->asterisk += 1;
-	}
-}
-
-void	ft_printf_flag(t_tab *tab, int *i)
-{
-	while (tab->copy[*i] == '-' || tab->copy[*i] == '0')
-	{
-		if (tab->copy[*i] == '-')
-			tab->flag_index = 2;
-		*i += 1;
-	}
-	if (ft_strchr(tab->flag_kind, tab->copy[*i]) >= 0)
-		ft_process_flag(tab, i);
-	ft_process_width_precision(tab, i);
+	spec->precision = -1;
+	if (*fmt == '.')
+		fmt = field(out, &spec->precision, fmt + 1);
+	if (!fmt || !*fmt)
+		return (NULL);
+	spec->type = *fmt;
+	return (fmt + 1);
 }

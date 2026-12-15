@@ -61,3 +61,16 @@ void	case_mixed(t_stats *st, void *p)
 	cap_end(&c);
 	report(st, &c);
 }
+
+void	case_stars(t_stats *st)
+{
+	t_case	c;
+
+	c.label = "[%.1s][%*s][%.*s][%*.*s]";
+	c.exp_ret = snprintf(c.exp, BUF_SIZE, c.label,
+			"abc", -6, "def", 2, "ghi", 6, -1, "jkl");
+	cap_begin(&c);
+	c.got_ret = ft_printf(c.label, "abc", -6, "def", 2, "ghi", 6, -1, "jkl");
+	cap_end(&c);
+	report(st, &c);
+}

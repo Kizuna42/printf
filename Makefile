@@ -10,95 +10,49 @@
 #                                                                              #
 # **************************************************************************** #
 
-NAME		= libftprintf.a
-INCLUDE		= include
-LIBFT		= libft
-SRC_DIR		= srcs/
-OBJ_DIR		= obj/
-CC			= gcc
-CFLAGS		= -Wall -Werror -Wextra -I$(INCLUDE)
-RM			= rm -f
-AR			= ar rcs
+NAME = libftprintf.a
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+CPPFLAGS = -Iinclude
+SOURCES = srcs/ft_printf.c srcs/ft_printf_flag.c srcs/ft_printf_utils.c \
+          srcs/ft_print_s.c srcs/ft_print_int.c
+OBJECTS = $(patsubst srcs/%.c,obj/%.o,$(SOURCES))
+LIB = libft/libft.a
+LIB_SRC = $(wildcard libft/src/*/*.c)
+TEST_BIN = test_printf
 
-# Colors
+all: $(NAME)
 
-DEF_COLOR = \033[0;39m
-GRAY = \033[0;90m
-RED = \033[0;91m
-GREEN = \033[0;92m
-YELLOW = \033[0;93m
-BLUE = \033[0;94m
-MAGENTA = \033[0;95m
-CYAN = \033[0;96m
-WHITE = \033[0;97m
+bonus: $(NAME)
 
-#Sources
+$(NAME): $(OBJECTS) $(LIB) Makefile
+	cp $(LIB) $@
+	$(AR) rcs $@ $(OBJECTS)
 
-SRC_FILES = ft_printf \
-			ft_printf_flag \
-			ft_print_c \
-			ft_print_s \
-			ft_print_s_null \
-			ft_print_percent \
-			ft_print_int \
-			ft_print_int_flag \
-			ft_print_unsigned \
-			ft_print_unsigned_flag \
-			ft_print_unsigned_long \
-			ft_print_unsigned_long_utils \
-			ft_print_unsigned_long_flag \
-			ft_printf_utils \
-			ft_initialize
+$(LIB): $(LIB_SRC) libft/Makefile include/libft.h
+	$(MAKE) -C libft CC="$(CC)" bonus
 
+obj/%.o: srcs/%.c include/ft_printf.h include/libft.h Makefile
+	@mkdir -p obj
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-SRC 		= 	$(addprefix $(SRC_DIR), $(addsuffix .c, $(SRC_FILES)))
-OBJ 		= 	$(addprefix $(OBJ_DIR), $(addsuffix .o, $(SRC_FILES)))
+$(TEST_BIN): $(NAME) $(wildcard tests/*.c) tests/test_printf.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/*.c $(NAME) -o $@
 
-###
-
-OBJF		=	.cache_exists
-
-all:		$(NAME)
-
-$(NAME):	$(OBJ)
-			@make bonus -C $(LIBFT)
-			@cp libft/libft.a .
-			@mv libft.a $(NAME)
-			@$(AR) $(NAME) $(OBJ)
-			@echo "$(GREEN)ft_printf compiled!$(DEF_COLOR)"
-
-$(OBJ_DIR)%.o: $(SRC_DIR)%.c | $(OBJF)
-			@echo "$(YELLOW)Compiling: $< $(DEF_COLOR)"
-			@$(CC) $(CFLAGS) -c $< -o $@
-
-$(OBJF):
-			@mkdir -p $(OBJ_DIR)
-
-clean:
-			@$(RM) -rf $(OBJ_DIR)
-			@make clean -C $(LIBFT)
-			@echo "$(BLUE)ft_printf object files cleaned!$(DEF_COLOR)"
-
-fclean:		clean
-			@$(RM) -f $(NAME)
-			@$(RM) -f $(LIBFT)/libft.a
-			@$(RM) -f $(TEST_BIN)
-			@echo "$(CYAN)ft_printf executable files cleaned!$(DEF_COLOR)"
-			@echo "$(CYAN)libft executable files cleaned!$(DEF_COLOR)"
-
-re:			fclean all
-			@echo "$(GREEN)Cleaned and rebuilt everything for ft_printf!$(DEF_COLOR)"
-
-bonus:		re
-
-TEST_BIN	= test_printf
-TEST_SRC	= $(wildcard tests/*.c)
-
-test:		$(NAME)
-			@$(CC) $(CFLAGS) $(TEST_SRC) $(NAME) -o $(TEST_BIN)
-			@./$(TEST_BIN)
+test: $(TEST_BIN)
+	./$(TEST_BIN)
 
 norm:
-			@norminette $(SRC) $(INCLUDE) $(LIBFT) tests | grep -v Norme -B1 || true
+	norminette srcs include libft tests
 
-.PHONY:		all clean fclean re bonus norm test
+clean:
+	$(RM) -r obj
+	$(MAKE) -C libft clean
+
+fclean: clean
+	$(RM) $(NAME) $(LIB) $(TEST_BIN) test_sanitize
+
+re: fclean
+	$(MAKE) all
+
+.PHONY: all clean fclean re bonus test norm

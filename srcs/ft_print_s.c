@@ -12,78 +12,50 @@
 
 #include "../include/ft_printf.h"
 
-static void	ft_flag_nonhyphen_s(t_tab *tab, char *s, long int diff)
+static size_t	string_size(const char *str, int precision)
 {
-	long int	count;
+	size_t	len;
 
-	count = 0;
-	if (*s == *"" && tab->accuracy_width > 0)
-	{
-		if (tab->accuracy_width >= tab->field_width)
-			diff += 0;
-		else
-			diff += 1;
-	}
-	if (tab->accuracy_width < 0)
-		count = tab->accuracy_width * -1;
-	while (count < diff)
-	{
-		if (tab->flag_index == 1)
-			write(1, "0", 1);
-		else
-			write(1, " ", 1);
-		tab->len++;
-		count++;
-	}
-	if (tab->dot == 0 || (tab->dot == 1 && tab->accuracy_width < 0))
-		tab->len += ft_putstr(s);
-	else
-		tab->len += ft_putnstr(s, tab->accuracy_width);
+	if (precision < 0)
+		return (ft_strlen(str));
+	len = 0;
+	while (len < (size_t)precision && str[len])
+		len++;
+	return (len);
 }
 
-static void	ft_flag_hyphen_s(t_tab *tab, char *s, long int diff)
+static void	text_field(t_output *out, t_format *spec, const char *str,
+		size_t length)
 {
-	long int	count;
+	int	spaces;
 
-	count = 0;
-	if (tab->dot == 0 || tab->accuracy_width < 0)
-	{
-		if (tab->accuracy_width < 0)
-			count = tab->field_width;
-		tab->len += ft_putstr(s);
-	}
-	else
-		tab->len += ft_putnstr(s, tab->accuracy_width);
-	while (count < diff)
-	{
-		write(1, " ", 1);
-		tab->len++;
-		count++;
-	}
+	spaces = 0;
+	if (length < (size_t)spec->width)
+		spaces = spec->width - (int)length;
+	if (!spec->left)
+		ft_pad(out, spaces, ' ');
+	ft_emit(out, str, length);
+	if (spec->left)
+		ft_pad(out, spaces, ' ');
 }
 
-void	ft_print_s(t_tab *tab)
+void	ft_print_text(t_output *out, t_format *spec)
 {
-	char		*s;
-	long int	diff;
+	const char	*str;
+	char		ch;
 
-	s = (va_arg(tab->args, char *));
-	if (s == NULL || (tab->accuracy_width < 0 && s == NULL))
+	if (spec->type == 's')
 	{
-		ft_print_s_null(tab);
-		return ;
+		str = va_arg(out->args, const char *);
+		if (!str)
+			str = "(null)";
+		text_field(out, spec, str, string_size(str, spec->precision));
 	}
-	tab->keta_count = ft_strlen(s);
-	if (tab->field_width < 0)
+	else
 	{
-		tab->field_width *= -1;
-		tab->flag_index = 2;
+		ch = '%';
+		if (spec->type == 'c')
+			ch = (unsigned char)va_arg(out->args, int);
+		text_field(out, spec, &ch, 1);
 	}
-	diff = tab->field_width - tab->keta_count;
-	if (diff < tab->field_width - tab->accuracy_width && tab->dot != 0)
-		diff = tab->field_width - tab->accuracy_width;
-	if (tab->flag_index != 2)
-		ft_flag_nonhyphen_s(tab, s, diff);
-	else if (tab->flag_index == 2)
-		ft_flag_hyphen_s(tab, s, diff);
 }
