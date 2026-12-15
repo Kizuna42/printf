@@ -57,6 +57,8 @@ void	check_ptr(t_stats *st, const char *fmt, void *v);
 void	case_three_chars(t_stats *st);
 void	case_two_strs(t_stats *st);
 void	case_two_ints(t_stats *st);
+void	case_stars(t_stats *st);
+void	case_matrix(t_stats *st);
 void	case_mixed(t_stats *st, void *p);
 
 void	expect_str(t_stats *st, const char *exp, const char *fmt,

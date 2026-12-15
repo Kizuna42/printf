@@ -12,80 +12,108 @@
 
 #include "../include/ft_printf.h"
 
-static void	ft_write_space_y(t_tab *tab, int diff)
+static uintptr_t	read_value(t_output *out, t_format *spec, t_number *n)
 {
-	int	i;
+	int	value;
 
-	i = -1;
-	if (diff > 0)
+	n->prefix = "";
+	if (spec->type == 'p')
 	{
-		while (++i < tab->field_width
-			- (tab->keta_count + tab->acu_keta_diff + tab->negative_other))
-		{
-			write(1, " ", 1);
-			tab->len++;
-		}
+		n->prefix = "0x";
+		return ((uintptr_t)va_arg(out->args, void *));
+	}
+	if (spec->type != 'i' && spec->type != 'd')
+		return (va_arg(out->args, unsigned int));
+	value = va_arg(out->args, int);
+	if (value < 0)
+	{
+		n->prefix = "-";
+		return (0u - (unsigned int)value);
+	}
+	if (spec->plus)
+		n->prefix = "+";
+	else if (spec->space)
+		n->prefix = " ";
+	return ((unsigned int)value);
+}
+
+static void	digits(t_number *n, t_format *spec, uintptr_t value)
+{
+	const char	*alphabet;
+	int			base;
+
+	alphabet = "0123456789abcdef";
+	if (spec->type == 'X')
+		alphabet = "0123456789ABCDEF";
+	base = 10;
+	if (spec->type == 'p' || spec->type == 'x' || spec->type == 'X')
+		base = 16;
+	else if (spec->type == 'o')
+		base = 8;
+	n->length = 0;
+	if (!value && (spec->precision != 0 || spec->type == 'p'))
+	{
+		*--n->digits = '0';
+		n->length++;
+	}
+	while (value)
+	{
+		*--n->digits = alphabet[value % base];
+		n->length++;
+		value /= base;
 	}
 }
 
-void	ft_write_minus_space(t_tab *tab, int count, int diff, char mode)
+static void	alternate(t_number *n, t_format *spec, uintptr_t value)
 {
-	if (mode == 'y')
-	{
-		ft_write_space_y(tab, diff);
-	}
-	else
-	{
-		if (tab->negative_other == 1 && tab->flag_index == 1 && tab->dot == 0)
-			write(1, "-", 1);
-		if (diff > 0)
-			ft_diff_one_or_more(tab, count);
-		if (tab->negative_other == 1 && (tab->flag_index != 1
-				|| (tab->flag_index == 1 && tab->dot == 1)))
-			write(1, "-", 1);
-		else if (tab->negative_other == 3)
-			write(1, "+", 1);
-		else if (tab->negative_other == 2)
-			write(1, " ", 1);
-	}
+	if (spec->type == 'x' && value)
+		n->prefix = "0x";
+	if (spec->type == 'X' && value)
+		n->prefix = "0X";
+	if (spec->type == 'o' && (value || !n->length)
+		&& spec->precision <= n->length)
+		n->prefix = "0";
 }
 
-int	ft_putnbr_int(t_tab *tab, long int nbr, char mode)
+static void	write_number(t_output *out, t_format *spec, t_number *n)
 {
-	int	len;
+	int	spaces;
+	int	prefix;
 
-	len = 0;
-	if (nbr < 0)
-		nbr *= -1;
-	if (mode == 'w')
+	prefix = ft_strlen(n->prefix);
+	n->zeros = 0;
+	if (spec->precision > n->length)
+		n->zeros = spec->precision - n->length;
+	if (n->zeros > INT_MAX - n->length - prefix - out->count)
 	{
-		ft_put_zero(tab);
-		if (nbr == 0 && (tab->field_width - tab->accuracy_width) > 0
-			&& tab->accuracy_width == 0 && tab->dot > 0)
-		{
-			return (0);
-		}
-		if (tab->field_width == 0 && nbr == 0
-			&& tab->accuracy_width == 0 && tab->dot == 1)
-		{
-			tab->len--;
-			return (0);
-		}
-		ft_putnbr_write_len(nbr, tab->base, mode, "0123456789abcdef");
+		out->count = -1;
+		return ;
 	}
-	else if (mode == 'l')
-		len = ft_putnbr_write_len(nbr, tab->base, mode, "0123456789abcdef");
-	return (len);
+	spaces = spec->width - prefix - n->length - n->zeros;
+	if (!spec->left && spec->zero && spec->precision < 0 && spaces > 0)
+	{
+		n->zeros = spaces;
+		spaces = 0;
+	}
+	if (!spec->left)
+		ft_pad(out, spaces, ' ');
+	ft_emit(out, n->prefix, prefix);
+	ft_pad(out, n->zeros, '0');
+	ft_emit(out, n->digits, n->length);
+	if (spec->left)
+		ft_pad(out, spaces, ' ');
 }
 
-void	ft_print_int(t_tab *tab, int base)
+void	ft_print_number(t_output *out, t_format *spec)
 {
-	long	d;
+	t_number	n;
+	uintptr_t	value;
+	char		buffer[sizeof(uintptr_t) * CHAR_BIT];
 
-	d = (va_arg(tab->args, int));
-	tab->base = base;
-	if (tab->flag_index != 2 && tab->field_width >= 0)
-		ft_flag_nonhyphen(tab, d);
-	else if (tab->flag_index == 2 || tab->field_width < 0)
-		ft_flag_hyphen(tab, d);
+	value = read_value(out, spec, &n);
+	n.digits = buffer + sizeof(buffer);
+	digits(&n, spec, value);
+	if (spec->alternate)
+		alternate(&n, spec, value);
+	write_number(out, spec, &n);
 }

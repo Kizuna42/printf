@@ -34,6 +34,9 @@ static void	test_s_d_i(t_stats *st)
 	check_str(st, "%s", "");
 	check_str(st, "%s", "hello");
 	case_two_strs(st);
+	check_str(st, "[%6.2s]", "");
+	check_str(st, "[%-6.2s]", "hello");
+	case_stars(st);
 	check_int(st, "%d", 0);
 	check_int(st, "%d", 42);
 	check_int(st, "%d", -42);
@@ -41,11 +44,24 @@ static void	test_s_d_i(t_stats *st)
 	check_int(st, "%d", INT_MIN);
 	check_int(st, "%i", INT_MIN);
 	case_two_ints(st);
+	check_int(st, "%08d", -42);
+	check_int(st, "%+08i", 42);
+	check_int(st, "%-+8d", 42);
+	check_int(st, "% 6d", 42);
+	check_int(st, "%8.0d", 0);
+	check_int(st, "%6.0d", 0);
+	check_int(st, "%+6.3d", 42);
 }
 
 static void	test_u_x(t_stats *st)
 {
 	check_uint(st, "%u", 0u);
+	check_uint(st, "%#08x", 42u);
+	check_uint(st, "%#-8X", 42u);
+	check_uint(st, "%#o", 0u);
+	check_uint(st, "%#.0o", 0u);
+	check_uint(st, "%#.5o", 7u);
+	check_uint(st, "%06u", 42u);
 	check_uint(st, "%u", UINT_MAX);
 	check_int(st, "%u", -1);
 	check_uint(st, "%x", 0u);
@@ -84,6 +100,7 @@ int	main(void)
 	test_s_d_i(&st);
 	test_u_x(&st);
 	test_p_and_null(&st, &x);
+	case_matrix(&st);
 	printf("%d/%d passed\n", st.total - st.fail, st.total);
 	return (st.fail != 0);
 }

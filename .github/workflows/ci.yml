@@ -8,15 +8,22 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         cc: [gcc, clang]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - name: Build
         run: make CC=${{ matrix.cc }}
       - name: Test (compare with libc printf)
@@ -26,14 +33,17 @@ jobs:
         run: |
           ${{ matrix.cc }} -g -fsanitize=address,undefined -fno-sanitize-recover=all \
             -Wall -Wextra -Werror -Iinclude \
-            tests/*.c srcs/*.c $(find libft/src -name '*.c') -o test_sanitize
+            tests/*.c srcs/*.c libft/src/*/*.c -o test_sanitize
           ./test_sanitize
 
   norminette:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
       - name: Install norminette

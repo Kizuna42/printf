@@ -12,93 +12,48 @@
 
 #include "../include/ft_printf.h"
 
-static void	ft_set_field_accu_flag(t_tab *tab, int dot_index)
+void	ft_emit(t_output *out, const char *data, size_t length)
 {
-	if (tab->asterisk == 1)
+	ssize_t	written;
+
+	if (out->count < 0 || length > (size_t)(INT_MAX - out->count))
 	{
-		if (dot_index == -1 || tab->copy[dot_index - 1] == '*')
-		{
-			tab->field_width = va_arg(tab->args, int);
-			if (tab->field_width < 0)
-			{
-				tab->field_width *= -1;
-				tab->flag_index = 2;
-			}
-		}
-		else if (tab->copy[dot_index + 1] == '*')
-			tab->accuracy_width = va_arg(tab->args, int);
+		out->count = -1;
+		return ;
 	}
-	else if (tab->asterisk == 2)
+	while (length)
 	{
-		tab->field_width = va_arg(tab->args, int);
-		if (tab->field_width < 0)
+		written = write(1, data, length);
+		if (written <= 0)
 		{
-			tab->field_width *= -1;
-			tab->flag_index = 2;
+			out->count = -1;
+			return ;
 		}
-		tab->accuracy_width = (va_arg(tab->args, int));
+		data += written;
+		length -= written;
+		out->count += (int)written;
 	}
 }
 
-void	ft_set_field_accu_fmt(t_tab *tab, int i)
+void	ft_pad(t_output *out, int count, char fill)
 {
-	int	tmp;
-	int	dot_index;
+	char	block[64];
+	int		chunk;
 
-	dot_index = -1;
-	tab->fmt = tab->copy[i];
-	tmp = ft_strchr(tab->copy, '%');
-	if (tmp >= 0)
+	if (count <= 0 || out->count < 0)
+		return ;
+	if (count > INT_MAX - out->count)
 	{
-		tmp = ft_strnchr(tab->copy, '.', tmp, tab->fmt);
-		if (tmp != -1)
-			dot_index = tmp;
+		out->count = -1;
+		return ;
 	}
-	ft_set_field_accu_flag(tab, dot_index);
-}
-
-int	ft_set_diff(t_tab *tab)
-{
-	int	diff;
-
-	diff = (int)tab->field_width - (int)tab->accuracy_width;
-	if ((int)tab->accuracy_width - (int)tab->keta_count > 0)
-		tab->acu_keta_diff = (int)tab->accuracy_width - (int)tab->keta_count;
-	else
-		tab->acu_keta_diff = 0;
-	return (diff);
-}
-
-int	ft_diff_one_or_more(t_tab *tab, int count)
-{
-	while (count < tab->field_width
-		- (tab->keta_count + tab->acu_keta_diff + tab->negative_other))
+	ft_memset(block, fill, sizeof(block));
+	while (count > 0 && out->count >= 0)
 	{
-		if (tab->flag_index != 1 || (tab->flag_index == 1 && tab->field_width
-				> tab->accuracy_width && tab->accuracy_width > 0))
-		{
-			write(1, " ", 1);
-			tab->len++;
-			count++;
-		}
-		else
-		{
-			write(1, "0", 1);
-			tab->len++;
-			count++;
-		}
+		chunk = count;
+		if ((size_t)chunk > sizeof(block))
+			chunk = sizeof(block);
+		ft_emit(out, block, chunk);
+		count -= chunk;
 	}
-	return (count);
-}
-
-int	ft_putnbr_write_len(unsigned long nb, int base, char mode, char *putlist)
-{
-	int	len;
-
-	len = 0;
-	if (nb >= (unsigned long)base)
-		len = ft_putnbr_write_len(nb / base, base, mode, putlist);
-	if (mode == 'w')
-		write(1, &putlist[nb % base], 1);
-	return (len + 1);
 }

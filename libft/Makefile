@@ -77,6 +77,8 @@ BONUS_OBJS = $(BONUS:.c=.o)
 
 all: $(NAME)
 
+$(OBJS) $(BONUS_OBJS): ../include/libft.h
+
 $(NAME): $(OBJS)
 	ar rcs $(NAME) $(OBJS)
 
