@@ -101,6 +101,7 @@ int	main(void)
 	test_u_x(&st);
 	test_p_and_null(&st, &x);
 	case_matrix(&st);
+	case_libft(&st);
 	printf("%d/%d passed\n", st.total - st.fail, st.total);
 	return (st.fail != 0);
 }
