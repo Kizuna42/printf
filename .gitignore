@@ -2,5 +2,6 @@
 *.a
 obj/
 test_printf
+test_alloc
 test_sanitize
 *.dSYM/

@@ -45,4 +45,4 @@ make test
 make norm
 ```
 
-[比較テスト](tests/test_matrix.c)は出力そのものと戻り値を調べます。幅を −12 から 12、精度を −2 から 11 まで変え、整数の境界や空文字を含めて比較します。実装に依存する表記は固定した期待値を用います。CI では GCC と Clang のビルド、AddressSanitizer と UndefinedBehaviorSanitizer、Norminette を実行します。
+[比較テスト](tests/test_matrix.c)は出力そのものと戻り値を調べます。幅を −12 から 12、精度を −2 から 11 まで変え、整数の境界や空文字を含めて比較します。実装に依存する表記は固定した期待値を用います。同梱の libft は、[関数の結果と読み取り範囲](tests/test_libft.c)、[メモリ確保に失敗したときの `ft_split`](tests/alloc/test_split_alloc.c)も調べます。CI では GCC と Clang のビルド、AddressSanitizer と UndefinedBehaviorSanitizer、Norminette を実行します。

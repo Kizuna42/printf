@@ -12,18 +12,11 @@
 
 #include "../include/libft.h"
 
-int	ft_strchr(const char *s, int c)
+char	*ft_strchr(const char *s, int c)
 {
-	int	length;
-	int	i;
-
-	i = 0;
-	length = ft_strlen(s) + 1;
-	while (i < length)
-	{
-		if (((unsigned char *)s)[i] == (unsigned char)c)
-			return (i);
-		i++;
-	}
-	return (-1);
+	while (*s && *s != (char)c)
+		s++;
+	if (*s == (char)c)
+		return ((char *)s);
+	return (NULL);
 }

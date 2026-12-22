@@ -66,4 +66,6 @@ void	expect_str(t_stats *st, const char *exp, const char *fmt,
 void	expect_ptr(t_stats *st, const char *exp, const char *fmt, void *v);
 void	expect_empty_format(t_stats *st);
 
+void	case_libft(t_stats *st);
+
 #endif

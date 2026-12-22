@@ -22,7 +22,7 @@ char	*ft_substr(char const *s, unsigned int start, size_t len)
 	s_len = ft_strlen(s);
 	if (s_len < start)
 		return (ft_strdup(""));
-	if (s_len < start + len)
+	if (len > s_len - start)
 		len = s_len - start;
 	ptr = (char *)malloc(len + 1);
 	if (!ptr)
